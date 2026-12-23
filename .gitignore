@@ -1,0 +1,24 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Measurement archives & generated audio bundles
+sessions/
+*.wav
+*.f32
+*.npy
+*.npz
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

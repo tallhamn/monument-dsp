@@ -1,0 +1,476 @@
+# MOM Studios — Monument One Reference 4-Way Open-Baffle Dipole Build
+#
+# Hardware topology:
+#   - W  : 2x SEAS L26RO4Y (10" long-throw, parallel wiring) in folded W-frame bass dipole (z = 0.33 m)
+#   - 10 : 1x SEAS W26FX002 (10" magnesium cone) on open baffle mounted above tweeter (z = 1.27 m)
+#   - 5  : 1x SEAS M15CH002 (5" magnesium midrange) in compact sealed enclosure (z = 0.88 m)
+#   - T  : 1x SEAS T29CF002 Crescendo (29 mm fabric dome tweeter, z = 1.02 m)
+#   - Amp: 8x Hypex NC1200 power amplifier channels (27.8 dB voltage gain)
+#   - DAC: RME Fireface UFX (48 kHz, 30x30 Core Audio, AN 1-8 interleaved L/R)
+#   - Mic: Earthworks M30 omnidirectional measurement microphone (replace cal_file with your own)
+#
+# SAFETY: Verify your DAC output channel numbering and amplifier gain before running live commands.
+
+schema_version: 1
+
+project:
+  name: "Monument One (4-Way Dipole Reference)"
+  slug: "monument-one"
+
+hardware:
+  sample_rate: 48000
+  interface:
+    name: "Fireface UFX"
+    hostapi: "Core Audio"
+    input_channels: 30
+    output_channels: 30
+    blocksize: 512
+    forbid_system_default_output: true
+    reference_levels:
+      "-10dBV":
+        full_scale_dbu: 4.0       # +4.0 dBu = 1.228 Vrms at 0 dBFS (strict L1-safe hardware ceiling)
+        max_trim_db: 6.0          # Maximum UFX hardware fader trim (+6 dB)
+      "+4dBu":
+        full_scale_dbu: 13.0      # +13.0 dBu = 3.460 Vrms at 0 dBFS (everyday listening headroom)
+        max_trim_db: 0.0
+      "HiGain":
+        full_scale_dbu: 19.0      # +19.0 dBu = 6.904 Vrms at 0 dBFS (bench & outdoor measurement reference)
+        max_trim_db: 0.0
+        default: true
+  amplifier:
+    model: "Hypex NC1200"
+    gain_db: 27.8
+  microphone:
+    model: "Earthworks M30"
+    input_channel: 9              # 1-based Core Audio channel (Mic/Inst 9)
+    adc_clip_limit: 0.50
+    input_full_scale_dbu: 21.0
+    nominal_sensitivity_mv_pa: 34.0
+    cal_file: null                # Set to path of your 0-deg mic calibration .txt file
+    windscreen_cal_file: null     # Optional foam windscreen calibration .txt file
+  loopback:
+    mode: "digital"               # Zero-cable hardware mixer loopback (e.g. ADAT ch 15)
+    input_channel: 15
+    output_channel: 15
+    converter_delay_samples: 30.0 # DAC + ADC round-trip latency difference vs digital loopback
+    drive_gain: 0.25
+    clip_limit: 0.95
+
+ways:
+  - id: "W"
+    name: "Dual-10\" W-Frame Dipole"
+    role: "sub"
+    enclosure: "w_frame"
+    height_m: 0.33
+    outputs: { left: 1, right: 2 }
+    driver:
+      model: "SEAS L26RO4Y"
+      count: 2
+      wiring: "parallel"
+      sensitivity_db_2v83: 86.0
+      re_ohm: 3.1
+      le_mh: 0.65
+      bl_na: 12.9
+      mms_g: 130.0
+      cms_mm_n: 0.39
+      rms_ns_m: 3.8
+      fs_hz: 22.0
+      xmax_one_way_mm: 14.0
+      power_long_w: 250.0
+      dipole_cutoff_hz: 45.0
+      max_dipole_boost_linear: 2.0
+    sweep:
+      start_hz: 18.0
+      end_hz: 320.0
+      seconds: 8.0
+      hp_hz: 18.0
+      lp_hz: 360.0
+      slope_db_oct: 6.0
+      anchor_hz: 80.0
+      clamp_hz: 24.0
+      target_spl_db: 82.0
+      max_v_peak: 18.0
+      max_xmax_fraction: 0.35
+      lead_s: 0.5
+      tail_s: 1.5
+    cavity_notch:
+      enabled: true
+      search_band_hz: [130.0, 290.0]
+      min_prominence_db: 2.0
+      max_cut_db: 18.0
+    prelinearization:
+      ref_percentile: 35.0
+      max_boost_scale: 1.0
+      max_cut_db: 14.0
+      hold_upper_cut: true
+    protection_fir: { hp_hz: 20.0, lp_hz: 360.0 }
+    pilot_band_hz: [45.0, 95.0]
+    qc:
+      sub_window_ms: [320.0, 350.0, [45.0, 90.0]]
+      wide_pre_ms: 20.0
+      max_drift_samples: 1.5
+      max_thd_pct: 5.0
+      distortion_search_hz: null
+      multitone_band_hz: [24.0, 180.0]
+      multitone_max_v_peak: 18.0
+      gp_bass_hz: [19.5, 220.0]
+      subbands_gp: [[20.0, 40.0], [40.0, 90.0], [90.0, 220.0]]
+      subbands_elevated: [[25.0, 55.0], [55.0, 150.0]]
+
+  - id: "10"
+    name: "10\" Open-Baffle Midwoofer"
+    role: "woofer"
+    enclosure: "dipole"
+    height_m: 1.27
+    outputs: { left: 3, right: 4 }
+    driver:
+      model: "SEAS W26FX002"
+      count: 1
+      wiring: "single"
+      sensitivity_db_2v83: 89.0
+      re_ohm: 5.8
+      le_mh: 0.93
+      bl_na: 12.0
+      mms_g: 50.0
+      cms_mm_n: 0.80
+      rms_ns_m: 1.85
+      fs_hz: 25.0
+      xmax_one_way_mm: 7.0
+      power_long_w: 100.0
+      dipole_cutoff_hz: 200.0
+      max_dipole_boost_linear: 2.5
+    sweep:
+      start_hz: 45.0
+      end_hz: 1600.0
+      seconds: 6.0
+      hp_hz: 45.0
+      lp_hz: 1800.0
+      slope_db_oct: 6.0
+      anchor_hz: 300.0
+      clamp_hz: 55.0
+      target_spl_db: 82.0
+      max_v_peak: 15.0
+      max_xmax_fraction: 0.35
+      lead_s: 0.5
+      tail_s: 1.5
+    cavity_notch:
+      enabled: false
+    prelinearization:
+      ref_percentile: 35.0
+      max_boost_scale: 1.0
+      max_cut_db: 14.0
+      hold_upper_cut: true
+    protection_fir: { hp_hz: 45.0, lp_hz: 1800.0 }
+    pilot_band_hz: [140.0, 320.0]
+    qc:
+      sub_window_ms: [120.0, 150.0, [70.0, 120.0]]
+      wide_pre_ms: 15.0
+      max_drift_samples: 1.5
+      max_thd_pct: 5.0
+      distortion_search_hz: [50.0, 180.0]
+      multitone_band_hz: [70.0, 900.0]
+      multitone_max_v_peak: 15.0
+      gp_bass_hz: [50.0, 360.0]
+      subbands_gp: [[50.0, 120.0], [120.0, 360.0], [360.0, 1200.0]]
+      subbands_elevated: [[110.0, 360.0], [360.0, 1200.0]]
+
+  - id: "5"
+    name: "5\" Sealed Midrange"
+    role: "midrange"
+    enclosure: "sealed"
+    height_m: 0.88
+    outputs: { left: 5, right: 6 }
+    driver:
+      model: "SEAS M15CH002"
+      count: 1
+      wiring: "single"
+      sensitivity_db_2v83: 89.0
+      re_ohm: 5.8
+      le_mh: 0.25
+      bl_na: 6.2
+      mms_g: 7.4
+      cms_mm_n: 0.72
+      rms_ns_m: 1.0
+      fs_hz: 69.0
+      xmax_one_way_mm: 3.0
+      power_long_w: 80.0
+    sweep:
+      start_hz: 120.0
+      end_hz: 10000.0
+      seconds: 6.0
+      hp_hz: 120.0
+      lp_hz: 12000.0
+      slope_db_oct: 0.0
+      anchor_hz: 1000.0
+      clamp_hz: 120.0
+      target_spl_db: 82.0
+      max_v_peak: 10.0
+      max_xmax_fraction: 0.35
+      lead_s: 0.5
+      tail_s: 1.5
+    prelinearization:
+      ref_percentile: 50.0
+      max_boost_scale: 1.0
+      max_cut_db: 9.0
+      hold_upper_cut: true
+    protection_fir: { hp_hz: 120.0, lp_hz: 12000.0 }
+    pilot_band_hz: [450.0, 1000.0]
+    qc:
+      sub_window_ms: [65.0, 80.0, [120.0, 200.0]]
+      wide_pre_ms: 10.0
+      max_drift_samples: 1.0
+      max_thd_pct: 3.0
+      distortion_search_hz: [180.0, 650.0]
+      multitone_band_hz: [250.0, 4500.0]
+      multitone_max_v_peak: 10.0
+      gp_bass_hz: [130.0, 450.0]
+      subbands_gp: [[135.0, 400.0], [400.0, 2000.0], [2000.0, 8000.0]]
+      subbands_elevated: [[200.0, 1000.0], [1000.0, 8000.0]]
+
+  - id: "T"
+    name: "29 mm Fabric Dome Tweeter"
+    role: "tweeter"
+    enclosure: "sealed"
+    height_m: 1.02
+    outputs: { left: 7, right: 8 }
+    driver:
+      model: "SEAS T29CF002 Crescendo"
+      count: 1
+      wiring: "single"
+      sensitivity_db_2v83: 91.0
+      re_ohm: 4.8
+      le_mh: 0.06
+      bl_na: 3.5
+      mms_g: 0.40
+      cms_mm_n: 0.25
+      rms_ns_m: 0.35
+      fs_hz: 500.0
+      xmax_one_way_mm: 0.5
+      power_long_w: 90.0
+    sweep:
+      start_hz: 1050.0
+      end_hz: 21500.0
+      seconds: 4.0
+      hp_hz: 1050.0
+      lp_hz: 22000.0
+      slope_db_oct: 0.0
+      anchor_hz: 4000.0
+      clamp_hz: 1050.0
+      target_spl_db: 82.0
+      max_v_peak: 4.5
+      max_xmax_fraction: 0.35
+      lead_s: 0.5
+      tail_s: 1.5
+    prelinearization:
+      ref_percentile: 50.0
+      max_boost_scale: 1.0
+      max_cut_db: 9.0
+      hold_upper_cut: false
+    protection_fir: { hp_hz: 1100.0, lp_hz: null }
+    pilot_band_hz: [2200.0, 4800.0]
+    qc:
+      sub_window_ms: null
+      wide_pre_ms: 10.0
+      max_drift_samples: 1.0
+      max_thd_pct: 1.5
+      distortion_search_hz: [1200.0, 3200.0]
+      multitone_band_hz: [1400.0, 14000.0]
+      multitone_max_v_peak: 6.0
+      gp_bass_hz: null
+      subbands_gp: [[1400.0, 4000.0], [4000.0, 16000.0]]
+      subbands_elevated: [[1400.0, 4000.0], [4000.0, 16000.0]]
+
+crossover:
+  phase_mode: "mixed"             # Minimum-phase LR4 on W/10" (zero bass pre-ringing), linear-phase above
+  taps: 16385
+  headroom_db: -3.0
+  reference_way: "5"
+  subsonic:
+    enabled: true
+    hz: 28.0
+    order: 2
+  target_playback_spl_db: 98.0
+  max_xmax_fraction: 0.90
+  transitions:
+    - between: ["W", "10"]
+      phase: "minimum"
+      grid_hz: [95.0, 110.0, 125.0]
+      orders: [4]
+      max_delay_ms: 2.5
+      refine_bounds_hz: [80.0, 140.0]
+    - between: ["10", "5"]
+      phase: "linear"
+      grid_hz: [350.0, 430.0, 540.0]
+      orders: [4, 6]
+      max_delay_ms: 1.5
+      min_ratio_to_prev: 2.5
+      refine_bounds_hz: [300.0, 620.0]
+    - between: ["5", "T"]
+      phase: "linear"
+      grid_hz: [1600.0, 1850.0, 2050.0]
+      orders: [4, 6]
+      max_delay_ms: 0.6
+      min_ratio_to_prev: 2.5
+      refine_bounds_hz: [1400.0, 2500.0]
+
+measurement:
+  listening:
+    distance_m: 3.3
+    height_m: 1.02
+    temperature_c: 20.0
+  outdoor:
+    spin_radius_cm: 175.0
+    ref_height_cm: 102.0
+    repeats: 2
+    default_main_db: -24.0
+    ground_plane:
+      enabled: true
+      radius_cm: 200.0
+      ways: ["W", "10", "5"]
+      calibration_ways: ["5", "10"]
+    nearfield_ways: ["W", "10"]
+    horiz_angles_deg: [0, 15, 30, 45, 60, 75, 90, 120, 150, 180]
+    flank_angles_deg: [-30, -60]
+    vert_stops:
+      - { elevation_deg: -18, radius_cm: 175.0 }
+      - { elevation_deg: -10, radius_cm: 175.0 }
+      - { elevation_deg: 10, radius_cm: 175.0 }
+      - { elevation_deg: 20, radius_cm: 175.0 }
+      - { elevation_deg: 30, radius_cm: 145.0 }
+    standing_stops:
+      - { label: "R-STAND-1", azimuth_deg: 15, elevation_deg: 15, radius_cm: 175.0, target_height_m: 1.60 }
+    distortion:
+      enabled: true
+      radius_cm: 100.0
+      spl_steps_db: [-8.0, -3.0, 2.0, 6.0]
+    left_verify_angles_deg: [0, 30, 60]
+    left_ground_plane: true
+
+room:
+  rear_wall_cm: 20.0
+  side_wall_cm: 33.0
+  seats:
+    primary: "center"
+    train: ["center", "seat-2", "stand-1"]
+    validation: ["seat-3", "stand-2"]
+    test: ["stand-3", "stand-4"]
+    notes:
+      center: "Primary seated listening chair (~3.3 m, ear height ~102 cm)"
+      seat-2: "Secondary seated chair (left of center)"
+      stand-1: "Primary standing zone (ear height ~160 cm)"
+      seat-3: "Validation seated chair (right of center)"
+      stand-2: "Validation standing zone (mid-room)"
+      stand-3: "Untouched test standing zone (far side)"
+      stand-4: "Untouched test standing zone (open area)"
+  mimo_bass:
+    enabled: true
+    band_hz: [25.0, 250.0]
+    allpass_band_hz: [35.0, 130.0]
+    max_allpass: 2
+    max_cuts: 4
+    max_cut_db: 6.0
+    max_group_delay_ms: 28.0
+    hf_image_hz: 300.0
+    hf_phase_limit_deg: 15.0
+  boundary_eq:
+    enabled: true
+    band_hz: [250.0, 600.0]
+    max_cuts_per_side: 2
+    max_cut_db: 5.0
+    max_lr_phase_deg: 15.0
+    max_lr_mag_diff_db: 2.5
+
+camilladsp:
+  binary: "camilladsp"
+  chunksize: 1024
+  playback:
+    backend: "CoreAudio"
+    device: "Fireface UFX"
+    channels: 30
+  sources:
+    virtual:
+      backend: "CoreAudio"
+      device: "BlackHole 2ch"
+      channels: 2
+      lr_channels: [1, 2]
+      async_resampler: true
+    spdif:
+      backend: "CoreAudio"
+      device: "Fireface UFX"
+      channels: 30
+      lr_channels: [13, 14]
+      async_resampler: false
+  presets:
+    loudness_match:
+      method: "inroom_a_pink"
+      anchor: "reference"
+      max_delta_db: 0.05
+    safety_reference: "-10dBV"
+    max_l1_xmax_pct: 80.0
+    items:
+      - key: "1"
+        tag: "reference"
+        description: "Primary seat reference (FDW + excess-phase + stereo align)"
+        mode: "fdw_reference"
+        linearize_anechoic_phase: true
+        target:
+          type: "knee_shelf"
+          knee_hz: 3000.0
+          drop_20k_db: -3.0
+          bass_shelf_db: 3.5
+          shelf_hi_hz: 240.0
+        stereo_align:
+          enabled: true
+          left_delay_ms: "auto"
+          direct_balance_ms: 3.5
+        excess_phase:
+          enabled: true
+          band_hz: [65.0, 4500.0]
+          max_deg: 75.0
+      - key: "2"
+        tag: "full-room"
+        description: "Multi-seat everyday balance (0 ms L/R delay)"
+        mode: "multi_seat"
+        linearize_anechoic_phase: true
+        seats: ["center", "seat-2", "seat-3", "stand-1", "stand-2"]
+        target:
+          type: "knee_shelf"
+          knee_hz: 3000.0
+          drop_20k_db: -3.0
+          bass_shelf_db: 3.5
+          shelf_hi_hz: 240.0
+      - key: "3"
+        tag: "vocal-ref"
+        description: "Reference + +1.5 dB @ 2 kHz vocal presence lift"
+        mode: "fdw_reference"
+        linearize_anechoic_phase: true
+        target:
+          type: "knee_shelf"
+          knee_hz: 3000.0
+          drop_20k_db: -3.0
+          bass_shelf_db: 3.5
+          shelf_hi_hz: 240.0
+        stereo_align:
+          enabled: true
+          left_delay_ms: "auto"
+          direct_balance_ms: 3.5
+        excess_phase:
+          enabled: true
+          band_hz: [65.0, 4500.0]
+          max_deg: 75.0
+        voicing_eq:
+          - { type: "peaking", freq_hz: 2000.0, gain_db: 1.5, q: 0.75 }
+      - key: "4"
+        tag: "vocal-room"
+        description: "Full-Room + +1.5 dB @ 2 kHz vocal presence lift"
+        mode: "multi_seat"
+        linearize_anechoic_phase: true
+        seats: ["center", "seat-2", "seat-3", "stand-1", "stand-2"]
+        target:
+          type: "knee_shelf"
+          knee_hz: 3000.0
+          drop_20k_db: -3.0
+          bass_shelf_db: 3.5
+          shelf_hi_hz: 240.0
+        voicing_eq:
+          - { type: "peaking", freq_hz: 2000.0, gain_db: 1.5, q: 0.75 }
